@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finance API Tester</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --surface-color: #1e293b;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --border: #334155;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            padding: 2rem;
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 2rem;
+        }
+
+        .panel {
+            background: var(--surface-color);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            border: 1px solid var(--border);
+        }
+
+        h2 {
+            margin-top: 0;
+            font-weight: 600;
+            color: var(--text-main);
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        input {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg-color);
+            color: white;
+            font-family: 'Inter', sans-serif;
+            box-sizing: border-box;
+            transition: all 0.2s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            background: var(--primary);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        button:hover {
+            background: var(--primary-hover);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .actions {
+            margin-top: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--primary);
+        }
+
+        .btn-outline:hover {
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .response-area {
+            background: var(--bg-color);
+            border-radius: 8px;
+            padding: 1rem;
+            height: 400px;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+
+        pre {
+            margin: 0;
+            font-size: 0.85rem;
+            color: #a5b4fc;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .status-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            display: none;
+        }
+        
+        .status-success { background: rgba(16, 185, 129, 0.2); color: var(--accent-green); display: block;}
+        .status-error { background: rgba(239, 68, 68, 0.2); color: var(--accent-red); display: block;}
+
+        .token-display {
+            font-size: 0.75rem;
+            color: var(--accent-green);
+            background: rgba(16, 185, 129, 0.1);
+            padding: 8px;
+            border-radius: 6px;
+            margin-top: 10px;
+            display: none;
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Control Panel -->
+        <div class="panel">
+            <h2>🔗 API Connection</h2>
+            <p>Login to acquire a JSON Web Token and test your endpoints.</p>
+
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="email" value="admin@test.com">
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="password" value="password123">
+            </div>
+            <button onclick="login()">Login & Get Token</button>
+
+            <div class="token-display" id="tokenDisplay">Token acquired!</div>
+
+            <div class="actions">
+                <label style="margin-bottom:0">Protected Endpoints</label>
+                <button class="btn-outline" onclick="fetchData('/api/dashboard/summary')">Get Dashboard Summary</button>
+                <button class="btn-outline" onclick="fetchData('/api/records')">Get All Records</button>
+                <button class="btn-outline" onclick="fetchData('/api/dashboard/category-breakdown')">Get Category Breakdown</button>
+            </div>
+        </div>
+
+        <!-- Terminal Output -->
+        <div class="panel">
+            <h2>💻 Response Output</h2>
+            <p>Watch the raw JSON responses from your custom server.</p>
+            
+            <div class="response-area" id="terminal">
+                <div class="status-badge" id="statusBadge">200 OK</div>
+                <pre id="output">Waiting for request...</pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let jwtToken = '';
+
+        function setTerminal(content, status, isError) {
+            const out = document.getElementById('output');
+            const badge = document.getElementById('statusBadge');
+            
+            out.textContent = JSON.stringify(content, null, 2);
+            
+            badge.textContent = status;
+            badge.className = `status-badge ${isError ? 'status-error' : 'status-success'}`;
+        }
+
+        async function login() {
+            setTerminal('Logging in...', '...', false);
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            try {
+                const res = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await res.json();
+                
+                if (res.ok) {
+                    jwtToken = data.data.token;
+                    document.getElementById('tokenDisplay').style.display = 'block';
+                    setTerminal(data, `${res.status} OK`, false);
+                } else {
+                    setTerminal(data, `${res.status} ERR`, true);
+                    document.getElementById('tokenDisplay').style.display = 'none';
+                }
+            } catch (err) {
+                setTerminal(err.message, 'Network Error', true);
+            }
+        }
+
+        async function fetchData(endpoint) {
+            setTerminal('Fetching...', '...', false);
+            try {
+                const res = await fetch(endpoint, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${jwtToken}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await res.json();
+                
+                if (res.ok) {
+                    setTerminal(data, `${res.status} OK`, false);
+                } else {
+                    setTerminal(data, `${res.status} ERR`, true);
+                }
+            } catch (err) {
+                setTerminal(err.message, 'Network Error', true);
+            }
+        }
+    </script>
+</body>
+</html>
